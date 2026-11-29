@@ -14,7 +14,6 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <print>
 #include <string>
 #include <vector>
@@ -35,13 +34,13 @@ static Bytes slurp(const fs::path &p) {
 
 static void spit(const fs::path &p, const Bytes &b) {
   std::ofstream f(p, std::ios::binary | std::ios::trunc);
-  f.write(b.data(), SC<std::streamsize>(b.size()));
+  f.write(b.data(), std::streamsize(b.size()));
 }
 
 static u64 fnv(const char *d, size_t n) {
   u64 h = 0xcbf29ce484222325ULL;
   for (size_t i = 0; i < n; i++) {
-    h ^= SC<unsigned char>(d[i]);
+    h ^= (unsigned char)d[i];
     h *= 0x100000001b3ULL;
   }
   return h;
@@ -122,7 +121,7 @@ struct Toy : Module {
 };
 
 static void expect_error(const char *what, const char *needle, const std::string &got) {
-  if (got.find(needle) == std::string::npos) {
+  if (!got.contains(needle)) {
     std::println(stderr, "FAIL: {} (got '{}')", what, got);
     failures++;
   }
@@ -299,9 +298,9 @@ static void test_order_insensitive() {
   const Rec r0 = parse(b, 20), r1 = parse(b, r0.end), r2 = parse(b, r1.end);
 
   // Reorder the trailing records: 'running_var' before 'b'.
-  Bytes swapped(b.begin(), b.begin() + SC<std::ptrdiff_t>(r0.end));
-  swapped.insert(swapped.end(), b.begin() + SC<std::ptrdiff_t>(r2.name - 4), b.begin() + SC<std::ptrdiff_t>(r2.end));
-  swapped.insert(swapped.end(), b.begin() + SC<std::ptrdiff_t>(r1.name - 4), b.begin() + SC<std::ptrdiff_t>(r1.end));
+  Bytes swapped(b.begin(), b.begin() + std::ptrdiff_t(r0.end));
+  swapped.insert(swapped.end(), b.begin() + std::ptrdiff_t(r2.name - 4), b.begin() + std::ptrdiff_t(r2.end));
+  swapped.insert(swapped.end(), b.begin() + std::ptrdiff_t(r1.name - 4), b.begin() + std::ptrdiff_t(r1.end));
   swapped.insert(swapped.end(), b.end() - 8, b.end());
   refix(swapped);
 
@@ -395,18 +394,18 @@ static void test_records() {
   expect_reject(b, "dimension mismatch", "model dimension");
 
   b = orig;
-  b.erase(b.begin() + SC<std::ptrdiff_t>(r2.name - 4), b.begin() + SC<std::ptrdiff_t>(r2.end));
+  b.erase(b.begin() + std::ptrdiff_t(r2.name - 4), b.begin() + std::ptrdiff_t(r2.end));
   refix(b);
   expect_reject(b, "missing record", "fewer records");
 
   b = orig;
-  b.insert(b.begin() + SC<std::ptrdiff_t>(r2.end), 0);
+  b.insert(b.begin() + std::ptrdiff_t(r2.end), 0);
   refix(b);
   expect_reject(b, "trailing bytes", "trailing bytes");
 
   b = orig;
-  b.erase(b.begin() + SC<std::ptrdiff_t>(r1.name - 4), b.begin() + SC<std::ptrdiff_t>(r2.end));
-  b.insert(b.begin() + SC<std::ptrdiff_t>(r1.name - 4), orig.begin() + 20, orig.begin() + SC<std::ptrdiff_t>(r1.name - 4));
+  b.erase(b.begin() + std::ptrdiff_t(r1.name - 4), b.begin() + std::ptrdiff_t(r2.end));
+  b.insert(b.begin() + std::ptrdiff_t(r1.name - 4), orig.begin() + 20, orig.begin() + std::ptrdiff_t(r1.name - 4));
   refix(b);
   expect_reject(b, "duplicate and missing", "duplicate record");
 }

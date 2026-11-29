@@ -14,7 +14,7 @@ namespace NN {
     std::mt19937 rng;
 
     Linear(size_t in, size_t out, u32 seed = std::random_device{}()) : w({ in, out }), b({ out }), rng(seed) {
-      std::normal_distribution<dtype> dist(0, std::sqrt(2 / SC<dtype>(in))); // He init
+      std::normal_distribution<dtype> dist(0, std::sqrt(2 / dtype(in))); // He init
       std::ranges::generate(w.p->data, [&]() { return dist(rng); });
 
       w.set_requires_grad(true);

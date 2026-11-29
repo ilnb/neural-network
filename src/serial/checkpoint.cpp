@@ -8,7 +8,6 @@
 #include <format>
 #include <fstream>
 #include <ios>
-#include <iterator>
 #include <limits>
 #include <span>
 #include <stdexcept>
@@ -105,7 +104,7 @@ namespace NN::Serial {
 
       u64 hash = FNV_OFFSET_BASIS;
 
-      auto write_raw = [&f](std::span<const std::byte> b) { f.write(reinterpret_cast<const char *>(b.data()), SC<std::streamsize>(b.size())); };
+      auto write_raw = [&f](std::span<const std::byte> b) { f.write(reinterpret_cast<const char *>(b.data()), std::streamsize(b.size())); };
 
       auto write_bytes = [&f, &hash, &write_raw](std::span<const std::byte> b) {
         fnv(hash, b);
@@ -123,27 +122,27 @@ namespace NN::Serial {
       write_t(FORMAT_VERSION);
       write_t(DTYPE_LABEL);
 
-      write_t(SC<u32>(n_params)), write_t(SC<u32>(n_buffers));
+      write_t(u32(n_params)), write_t(u32(n_buffers));
 
       for (const auto &[name, t] : params) {
-        write_t(SC<u32>(name.size()));
+        write_t(u32(name.size()));
         write_bytes(std::as_bytes(std::span{ name }));
 
         const auto &p = t.p;
-        write_t(SC<u32>(p->shape.size()));
+        write_t(u32(p->shape.size()));
         for (size_t d : p->shape)
-          write_t(SC<u32>(d));
+          write_t(u32(d));
         write_bytes(std::as_bytes(std::span{ p->data }));
       }
 
       for (const auto &[name, t] : buffers) {
-        write_t(SC<u32>(name.size()));
+        write_t(u32(name.size()));
         write_bytes(std::as_bytes(std::span{ name }));
 
         const auto &p = t.p;
-        write_t(SC<u32>(p->shape.size()));
+        write_t(u32(p->shape.size()));
         for (size_t d : p->shape)
-          write_t(SC<u32>(d));
+          write_t(u32(d));
         write_bytes(std::as_bytes(std::span{ p->data }));
       }
 
@@ -175,7 +174,7 @@ namespace NN::Serial {
 
     f.seekg(0, ios::end);
     const std::streamoff size = f.tellg();
-    if (size < SC<std::streamoff>(HEADER_SIZE) + 8)
+    if (size < std::streamoff(HEADER_SIZE) + 8)
       throw std::runtime_error("Serial::load: file too small.");
 
     // Pass 1: verify the trailer over [0, size - 8).
@@ -185,13 +184,13 @@ namespace NN::Serial {
       std::array<std::byte, 64 * 1024> chunk{};
       for (auto left = size - 8; left > 0;) {
         const auto n = std::min<std::streamoff>(left, std::ssize(chunk));
-        f.read(reinterpret_cast<char *>(chunk.data()), SC<std::streamsize>(n));
-        fnv(hash, std::span{ chunk }.first(SC<size_t>(n)));
+        f.read(reinterpret_cast<char *>(chunk.data()), std::streamsize(n));
+        fnv(hash, std::span{ chunk }.first(n));
         left -= n;
       }
 
       std::array<char, 8> trailer{};
-      f.read(trailer.data(), SC<std::streamsize>(trailer.size()));
+      f.read(trailer.data(), std::streamsize(trailer.size()));
       if (std::bit_cast<u64>(trailer) != hash)
         throw std::runtime_error("Serial::load: checksum mismatch.");
     }
@@ -200,7 +199,7 @@ namespace NN::Serial {
       requires std::is_arithmetic_v<T>
     {
       std::array<char, sizeof(T)> b{};
-      f.read(b.data(), SC<std::streamsize>(sizeof(T)));
+      f.read(b.data(), std::streamsize(sizeof(T)));
       return std::bit_cast<T>(b);
     };
 
@@ -211,7 +210,7 @@ namespace NN::Serial {
       if (len == 0 or len > MAX_NAME)
         throw std::runtime_error(std::format("Serial::load: bad name length {}.", len));
 
-      f.read(name_buf.data(), SC<std::streamsize>(len));
+      f.read(name_buf.data(), std::streamsize(len));
       const std::string_view name(name_buf.data(), len);
       for (unsigned char c : name)
         if (not allowed_name_char(c))
@@ -242,7 +241,7 @@ namespace NN::Serial {
 
     {
       std::array<char, 4> magic{};
-      f.read(magic.data(), SC<std::streamsize>(magic.size()));
+      f.read(magic.data(), std::streamsize(magic.size()));
       if (std::string_view(magic.data(), magic.size()) != MAGIC)
         throw std::runtime_error("Serial::load: magic header is incorrect.");
     }
@@ -271,7 +270,7 @@ namespace NN::Serial {
     records.reserve(total);
 
     for (size_t i = 0; i < total; ++i) {
-      if (f.tellg() + SC<std::streamoff>(sizeof(u32)) > size - 8)
+      if (f.tellg() + std::streamoff(sizeof(u32)) > size - 8)
         throw std::runtime_error("Serial::load: the savefile has fewer records than the model.");
 
       const auto name = std::string(read_name());
@@ -297,7 +296,7 @@ namespace NN::Serial {
           throw std::runtime_error(std::format("Serial::load: file dimension {} doesn't match model dimension {} for tensor {}.", dim, shape[d], name));
 
       const auto payload_at = f.tellg();
-      const auto bytes = SC<std::streamoff>(slot.t.p->data.size() * sizeof(dtype));
+      const std::streamoff bytes = slot.t.p->data.size() * sizeof(dtype);
       if (payload_at + bytes > size - 8)
         throw std::runtime_error("Serial::load: record payload overruns the file.");
 
@@ -316,7 +315,7 @@ namespace NN::Serial {
     for (const auto &[slot, payload_at, bytes] : records) {
       f.seekg(payload_at, ios::beg);
       auto &data = slot.t.p->data;
-      f.read(reinterpret_cast<char *>(data.data()), SC<std::streamsize>(bytes));
+      f.read(reinterpret_cast<char *>(data.data()), std::streamsize(bytes));
     }
   }
 

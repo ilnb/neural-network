@@ -34,7 +34,7 @@ namespace NN {
       if (cfg.bias)
         b.set_dims(out);
 
-      std::normal_distribution dist(SC<dtype>(0), SC<dtype>(2) / SC<dtype>(in * kernel_h * kernel_w));
+      std::normal_distribution dist(dtype(0), dtype(2) / (in * kernel_h * kernel_w));
       std::ranges::generate(w.p->data, [&]() { return dist(rng); });
 
       w.set_requires_grad(true);

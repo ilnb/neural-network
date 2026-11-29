@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <memory>
 #include <ranges>
-#include <utility>
 #include <vector>
 
 namespace NN {
@@ -49,11 +48,4 @@ namespace NN {
     // Node that produced this tensor, or null for a leaf.
     std::shared_ptr<Autograd::GradFn> grad_fn;
   };
-
-  // Casting helper
-  template <typename To, typename From>
-    requires requires(From &&f) { static_cast<To>(f); }
-  constexpr To SC(From &&x) {
-    return static_cast<To>(std::forward<From>(x));
-  }
 } // namespace NN
