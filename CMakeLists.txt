@@ -66,12 +66,17 @@ set(NN_DEMOS
   mnist_cnn
 )
 
+# O1 for tests and demos, because it doesn't matter
+set(NN_AUX_OPTIMIZE $<$<NOT:$<CONFIG:Debug>>:-O1>)
+
 foreach(stem IN LISTS NN_TESTS)
   add_executable(test_${stem} tests/${stem}.cpp)
   target_link_libraries(test_${stem} PRIVATE neural)
+  target_compile_options(test_${stem} PRIVATE ${NN_AUX_OPTIMIZE})
 endforeach()
 
 foreach(stem IN LISTS NN_DEMOS)
   add_executable(demo_${stem} demos/${stem}.cpp)
   target_link_libraries(demo_${stem} PRIVATE neural)
+  target_compile_options(demo_${stem} PRIVATE ${NN_AUX_OPTIMIZE})
 endforeach()

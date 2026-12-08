@@ -19,4 +19,4 @@ To run tests, build and run the script:
 
 ## Docs
 
-- [Checkpoints](docs/checkpoint.md) — saving and restoring model state
+- [Checkpoints](docs/checkpoint.md) - saving and restoring model state
