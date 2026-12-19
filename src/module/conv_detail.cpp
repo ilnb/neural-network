@@ -15,17 +15,18 @@ Geometry Geometry::make(const Tensor &x, size_t out_channels, size_t kh, size_t 
   if (stride == 0 or dilation == 0)
     throw std::invalid_argument("Geometry::make: stride and dilation must be positive.");
 
-  Geometry g{};
-  g.N = x.p->shape[0];
-  g.C = x.p->shape[1];
-  g.H = x.p->shape[2];
-  g.W = x.p->shape[3];
-  g.out_channels = out_channels;
-  g.kh = kh;
-  g.kw = kw;
-  g.stride = stride;
-  g.padding = padding;
-  g.dilation = dilation;
+  Geometry g = {
+    .N = x.p->shape[0],
+    .C = x.p->shape[1],
+    .H = x.p->shape[2],
+    .W = x.p->shape[3],
+    .out_channels = out_channels,
+    .kh = kh,
+    .kw = kw,
+    .stride = stride,
+    .padding = padding,
+    .dilation = dilation,
+  };
 
   const ptrdiff_t P = padding, D = dilation, S = stride;
 
