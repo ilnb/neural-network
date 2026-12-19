@@ -2,7 +2,9 @@
 
 #include "tensor/tensor.hpp"
 
+#include <meta>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace NN {
@@ -10,6 +12,19 @@ namespace NN {
 struct NamedTensor {
   std::string name;
   Tensor t;
+};
+
+// Annotations
+struct ParamAnn {
+  const char *name = nullptr;
+  bool cfg = false;
+};
+struct BufAnn {
+  const char *name = nullptr;
+  bool cfg = false;
+};
+struct CfgOfAnn {
+  const char *name = nullptr;
 };
 
 // Shared base for modules.
@@ -39,11 +54,59 @@ protected:
   bool training = true;
 };
 
-struct ParamOnly : Module {
-  std::vector<NamedTensor> named_buffers() const final { return {}; }
-};
+template <typename Derived>
+struct ModuleBase : Module {
+  std::vector<NamedTensor> named_params() const final { return collect<ParamAnn>(static_cast<const Derived &>(*this)); }
 
-struct Stateless : ParamOnly {
-  std::vector<NamedTensor> named_params() const final { return {}; }
+  std::vector<NamedTensor> named_buffers() const final { return collect<BufAnn>(static_cast<const Derived &>(*this)); }
+
+private:
+  template <typename Ann>
+  static auto collect(const Derived &obj) {
+    std::vector<NamedTensor> ret;
+    constexpr auto info = ^^Derived;
+    constexpr auto ctx = std::meta::access_context::unchecked();
+
+    template for (constexpr auto mem : std::define_static_array(std::meta::nonstatic_data_members_of(info, ctx))) {
+      constexpr auto id = std::meta::identifier_of(mem);
+      constexpr auto ann = std::define_static_array(std::meta::annotations_of_with_type(mem, ^^Ann));
+
+      if constexpr (!ann.empty()) {
+        constexpr auto attr = std::meta::extract<Ann>(ann[0]);
+
+        bool show = true;
+        if constexpr (attr.cfg) {
+          constexpr auto cfg_mem = find_cfg_mem<decltype(obj.cfg)>(id);
+          show = obj.cfg.[:cfg_mem:];
+        }
+        if (!show)
+          continue;
+
+        auto name = std::string(attr.name ? std::string_view(attr.name) : id);
+        ret.emplace_back(std::move(name), obj.[:mem:]);
+      }
+    }
+
+    return ret;
+  }
+
+  template <typename Cfg>
+  static consteval std::meta::info find_cfg_mem(std::string_view name) {
+    constexpr auto ctx = std::meta::access_context::unchecked();
+    for (const auto m : std::meta::nonstatic_data_members_of(^^Cfg, ctx)) {
+      const auto id = std::meta::identifier_of(m);
+      if (id == name) {
+        return m;
+      }
+      const auto cfg_ann = std::meta::annotations_of_with_type(m, ^^CfgOfAnn);
+      if (!cfg_ann.empty()) {
+        for (const auto info : cfg_ann) {
+          if (std::meta::extract<CfgOfAnn>(info).name == name)
+            return m;
+        }
+      }
+    }
+    throw "Matching member not found in cfg";
+  }
 };
 } // namespace NN

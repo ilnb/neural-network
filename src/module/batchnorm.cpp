@@ -8,10 +8,6 @@
 #include <vector>
 
 namespace NN {
-std::vector<NamedTensor> BatchNorm::named_params() const { return { { "gamma", gamma }, { "beta", beta } }; }
-
-std::vector<NamedTensor> BatchNorm::named_buffers() const { return { { "running_mean", running_mean }, { "running_var", running_var } }; }
-
 Tensor BatchNorm::forward(const Tensor &x) {
   if (x.empty())
     throw std::invalid_argument("BatchNorm::forward: empty tensor.");

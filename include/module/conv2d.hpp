@@ -8,16 +8,17 @@
 #include <vector>
 
 namespace NN {
-struct Conv2d : ParamOnly {
+struct Conv2d : ModuleBase<Conv2d> {
   struct Config {
     size_t stride = 1;
     size_t padding = 0;
     size_t dilation = 1;
-    bool bias = true;
+    [[= CfgOfAnn{ std::define_static_string("b") }]] bool bias = true;
     u32 seed = std::random_device{}();
   };
 
-  Tensor w, b;
+  [[= ParamAnn{}]] Tensor w;
+  [[= ParamAnn{ .cfg = true }]] Tensor b;
   size_t in_channels, out_channels;
   size_t kernel_h, kernel_w;
   Config cfg;
@@ -49,7 +50,5 @@ struct Conv2d : ParamOnly {
   Conv2d(size_t in, size_t out, size_t kernel) : Conv2d(in, out, kernel, kernel) {}
 
   [[nodiscard]] Tensor forward(const Tensor &x) override;
-
-  std::vector<NamedTensor> named_params() const override;
 };
 } // namespace NN

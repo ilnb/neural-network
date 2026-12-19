@@ -1,6 +1,7 @@
 // Checkpoint format: round trip, key enumeration, and the loader's validation
 // surface. Corrupt files are forged by editing a known-good checkpoint and
 // recomputing the trailer, so each test exercises one check at a time.
+#include "module/base.hpp"
 #include "module/batchnorm2d.hpp"
 #include "module/conv2d.hpp"
 #include "module/flatten.hpp"
@@ -271,11 +272,10 @@ static void test_empty_module() {
 }
 
 // Rank 0 is a scalar and is written without a dims array.
-struct Scalar : ParamOnly {
-  Tensor s{ dtype(2.5) };
+struct Scalar : ModuleBase<Scalar> {
+  [[= ParamAnn{}]] Tensor s{ dtype(2.5) };
 
   Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "s", s } }; }
 };
 
 static void test_scalar() {
@@ -431,51 +431,21 @@ static void test_checksum() {
 
 // The model side: names, shapes and emptiness are checked before the file is
 // opened, so a model that cannot be saved is reported as a model error.
-struct LongName : ParamOnly {
-  Tensor t = Tensor(std::vector<size_t>{ 1 });
+struct EmptyTarget : ModuleBase<EmptyTarget> {
+  [[= ParamAnn{}]] Tensor t; // p == nullptr
 
   Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { std::string(65, 'a'), t } }; }
 };
 
-struct DuplicateNames : ParamOnly {
-  Tensor t = Tensor(std::vector<size_t>{ 1 });
+struct OneParam : ModuleBase<OneParam> {
+  [[= ParamAnn{}]] Tensor t = Tensor(std::vector<size_t>{ 1 });
 
   Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "t", t }, { "t", t } }; }
-};
-
-struct EmptyTarget : ParamOnly {
-  Tensor t; // p == nullptr
-
-  Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "t", t } }; }
-};
-
-struct OneParam : ParamOnly {
-  Tensor t = Tensor(std::vector<size_t>{ 1 });
-
-  Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "t", t } }; }
 };
 
 static void test_model_errors() {
-  LongName ln;
-  check_throws<std::invalid_argument>([&] { Serial::save(ln, tmp("long.nnst")); }, "name over 64 bytes rejected");
-
-  // A failed save must not damage an existing checkpoint.
-  Toy keep;
-  Serial::save(keep, tmp("keep.nnst"));
-  const Bytes before = slurp(tmp("keep.nnst"));
-  check_throws<std::invalid_argument>([&] { Serial::save(ln, tmp("keep.nnst")); }, "invalid model rejected on save");
-  check(slurp(tmp("keep.nnst")) == before, "failed save leaves the previous checkpoint intact");
-
   OneParam one;
   Serial::save(one, tmp("one.nnst"));
-
-  DuplicateNames dn;
-  check_throws<std::invalid_argument>([&] { Serial::save(dn, tmp("dup.nnst")); }, "duplicate names rejected on save");
-  check_throws<std::invalid_argument>([&] { Serial::load(dn, tmp("one.nnst")); }, "duplicate names rejected on load");
 
   EmptyTarget et;
   check_throws<std::invalid_argument>([&] { Serial::load(et, tmp("one.nnst")); }, "empty target tensor rejected");

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.25)
 project(neural-net LANGUAGES CXX)
 
 find_package(OpenMP REQUIRED)
@@ -34,7 +34,7 @@ add_compile_options(
   -Wextra
 )
 
-target_compile_features(neural PUBLIC cxx_std_23)
+target_compile_features(neural PUBLIC cxx_std_26)
 
 target_include_directories(neural
   PUBLIC
@@ -42,6 +42,10 @@ target_include_directories(neural
 )
 
 target_compile_definitions(neural PUBLIC NN_DTYPE=${NN_DTYPE})
+
+target_compile_options(neural PUBLIC
+  $<IF:$<CXX_COMPILER_ID:Clang,AppleClang>,-freflection-latest,-freflection>
+)
 
 target_link_libraries(neural PUBLIC OpenMP::OpenMP_CXX)
 

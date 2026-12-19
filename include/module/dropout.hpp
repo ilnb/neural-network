@@ -25,7 +25,7 @@ namespace NN {
 //
 // Throws `std::invalid_argument` if `p` is not finite or lies outside
 // `[0, 1)`.
-struct Dropout : Stateless {
+struct Dropout : ModuleBase<Dropout> {
   dtype p;
   // Keep mask of the last forward; emptied once the backward node takes it.
   std::vector<bool> mask;

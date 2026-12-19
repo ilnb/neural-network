@@ -5,10 +5,10 @@
 #include "module/base.hpp"
 #include "tensor/tensor.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <stdexcept>
-#include <vector>
 
 using NN::Autograd::GradFn, NN::Autograd::accumulate;
 
@@ -40,14 +40,14 @@ namespace NN {
 // correction is skipped when `n == 1`.
 //
 // A graph supports one backward pass, like every other module.
-struct BatchNorm : Module {
+struct BatchNorm : ModuleBase<BatchNorm> {
   struct Config {
     dtype mom = 0.1, eps = 1e-5;
   };
 
   size_t channels;
-  Tensor gamma, beta;
-  Tensor running_mean, running_var;
+  [[= ParamAnn{}]] Tensor gamma, beta;
+  [[= BufAnn{}]] Tensor running_mean, running_var;
   Config cfg;
 
   // Creates a layer for `n` channels.
@@ -71,9 +71,6 @@ struct BatchNorm : Module {
     gamma.set_requires_grad(true);
     beta.set_requires_grad(true);
   }
-
-  std::vector<NamedTensor> named_params() const override;
-  std::vector<NamedTensor> named_buffers() const override;
 
   Tensor forward(const Tensor &x) final;
 

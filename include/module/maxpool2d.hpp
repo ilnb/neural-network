@@ -3,7 +3,7 @@
 #include "module/base.hpp"
 
 namespace NN {
-struct MaxPool2d : Stateless {
+struct MaxPool2d : ModuleBase<MaxPool2d> {
   struct Config {
     // 0 means use kernel size
     size_t stride_h = 0;

@@ -6,11 +6,10 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
-#include <vector>
 
 namespace NN {
-struct Linear : ParamOnly {
-  Tensor w, b;
+struct Linear : ModuleBase<Linear> {
+  [[= ParamAnn{}]] Tensor w, b;
   std::mt19937 rng;
 
   Linear(size_t in, size_t out, u32 seed = std::random_device{}()) : w({ in, out }), b({ out }), rng(seed) {
@@ -22,6 +21,5 @@ struct Linear : ParamOnly {
   }
 
   [[nodiscard]] Tensor forward(const Tensor &x) override { return x.matmul(w) + b; }
-  std::vector<NamedTensor> named_params() const override { return { { "w", w }, { "b", b } }; }
 };
 } // namespace NN
