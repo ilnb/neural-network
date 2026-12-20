@@ -3,3 +3,4 @@ assets/mnist*
 build/
 saves/
 compile_commands.json
+.clangd
