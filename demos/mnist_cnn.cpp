@@ -15,7 +15,6 @@
 #include "module/relu.hpp"
 #include "module/sequential.hpp"
 #include "optim/adam.hpp"
-#include "serial/checkpoint.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -172,7 +171,6 @@ int main() {
     std::println(stderr, "Failed to create directory: {}", ec.message());
     std::exit(1);
   }
-  Serial::save(model, "saves/mnist_cnn.nnst");
-  return 0;
+  model.save("saves/mnist_cnn.nnst");
   return 0;
 }

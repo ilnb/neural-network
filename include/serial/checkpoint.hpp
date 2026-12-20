@@ -1,10 +1,12 @@
 #pragma once
 
-#include "module/base.hpp"
-
 #include <filesystem>
 
-namespace NN::Serial {
+namespace NN {
+
+struct Module; // fwd decl for breaking cycle
+
+namespace Serial {
 // Saves the model's parameters and buffers to `path`.
 //
 // Writes every tensor from `Module::named_params()` followed by every tensor
@@ -38,4 +40,5 @@ void save(const Module &mod, const std::filesystem::path &path);
 // example two of its tensors share a name), and `std::runtime_error` for a
 // missing, corrupt, truncated or incompatible file.
 void load(Module &mod, const std::filesystem::path &path);
-} // namespace NN::Serial
+} // namespace Serial
+} // namespace NN

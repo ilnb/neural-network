@@ -1,4 +1,5 @@
 #include "serial/checkpoint.hpp"
+#include "module/base.hpp"
 #include "tensor/impl.hpp"
 
 #include <algorithm>

@@ -1,7 +1,9 @@
 #pragma once
 
+#include "serial/checkpoint.hpp"
 #include "tensor/tensor.hpp"
 
+#include <filesystem>
 #include <meta>
 #include <string>
 #include <utility>
@@ -49,6 +51,10 @@ struct Module {
       out.push_back(t);
     return out;
   }
+
+  void save(const std::filesystem::path &path) const { Serial::save(*this, path); }
+
+  void load(const std::filesystem::path &path) { Serial::load(*this, path); }
 
 protected:
   bool training = true;
