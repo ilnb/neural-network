@@ -3,6 +3,12 @@ project(neural-net LANGUAGES CXX)
 
 find_package(OpenMP REQUIRED)
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  string(APPEND CMAKE_CXX_FLAGS " -freflection-latest")
+else()
+  string(APPEND CMAKE_CXX_FLAGS " -freflection")
+endif()
+
 set(NN_DTYPE "float" CACHE STRING "Type of NN::dtype")
 set_property(CACHE NN_DTYPE PROPERTY STRINGS float double)
 if(NOT NN_DTYPE MATCHES "^(float|double)$")
@@ -42,10 +48,6 @@ target_include_directories(neural
 )
 
 target_compile_definitions(neural PUBLIC NN_DTYPE=${NN_DTYPE})
-
-target_compile_options(neural PUBLIC
-  $<IF:$<CXX_COMPILER_ID:Clang,AppleClang>,-freflection-latest,-freflection>
-)
 
 target_link_libraries(neural PUBLIC OpenMP::OpenMP_CXX)
 
