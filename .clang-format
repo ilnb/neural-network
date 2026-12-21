@@ -1,7 +1,5 @@
 BasedOnStyle: LLVM
-# BreakBeforeBraces: Linux
 ColumnLimit: 180
-NamespaceIndentation: All
 AlwaysBreakTemplateDeclarations: Yes
 Cpp11BracedListStyle: false
 Standard: Auto

@@ -9,7 +9,6 @@
 #include "module/relu.hpp"
 #include "module/sequential.hpp"
 #include "optim/adam.hpp"
-#include "serial/checkpoint.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -66,6 +65,6 @@ int main() {
     std::println(stderr, "Failed to create directory: {}", ec.message());
     std::exit(1);
   }
-  Serial::save(model, "saves/xor.nnst");
+  model.save("saves/xor.nnst");
   return 0;
 }

@@ -5,7 +5,7 @@
 #include "tensor/tensor.hpp"
 
 namespace NN {
-  struct ReLU : Stateless {
-    [[nodiscard]] Tensor forward(const Tensor &x) override { return Act::relu(x); }
-  };
+struct ReLU : ModuleBase<ReLU> {
+  [[nodiscard]] Tensor forward(const Tensor &x) override { return Act::relu(x); }
+};
 } // namespace NN

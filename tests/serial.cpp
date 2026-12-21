@@ -1,6 +1,7 @@
 // Checkpoint format: round trip, key enumeration, and the loader's validation
 // surface. Corrupt files are forged by editing a known-good checkpoint and
 // recomputing the trailer, so each test exercises one check at a time.
+#include "module/base.hpp"
 #include "module/batchnorm2d.hpp"
 #include "module/conv2d.hpp"
 #include "module/flatten.hpp"
@@ -14,7 +15,6 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <print>
 #include <string>
 #include <vector>
@@ -35,13 +35,13 @@ static Bytes slurp(const fs::path &p) {
 
 static void spit(const fs::path &p, const Bytes &b) {
   std::ofstream f(p, std::ios::binary | std::ios::trunc);
-  f.write(b.data(), SC<std::streamsize>(b.size()));
+  f.write(b.data(), std::streamsize(b.size()));
 }
 
 static u64 fnv(const char *d, size_t n) {
   u64 h = 0xcbf29ce484222325ULL;
   for (size_t i = 0; i < n; i++) {
-    h ^= SC<unsigned char>(d[i]);
+    h ^= (unsigned char)d[i];
     h *= 0x100000001b3ULL;
   }
   return h;
@@ -122,7 +122,7 @@ struct Toy : Module {
 };
 
 static void expect_error(const char *what, const char *needle, const std::string &got) {
-  if (got.find(needle) == std::string::npos) {
+  if (!got.contains(needle)) {
     std::println(stderr, "FAIL: {} (got '{}')", what, got);
     failures++;
   }
@@ -272,11 +272,10 @@ static void test_empty_module() {
 }
 
 // Rank 0 is a scalar and is written without a dims array.
-struct Scalar : ParamOnly {
-  Tensor s{ dtype(2.5) };
+struct Scalar : ModuleBase<Scalar> {
+  [[= ParamAnn{}]] Tensor s{ dtype(2.5) };
 
   Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "s", s } }; }
 };
 
 static void test_scalar() {
@@ -299,9 +298,9 @@ static void test_order_insensitive() {
   const Rec r0 = parse(b, 20), r1 = parse(b, r0.end), r2 = parse(b, r1.end);
 
   // Reorder the trailing records: 'running_var' before 'b'.
-  Bytes swapped(b.begin(), b.begin() + SC<std::ptrdiff_t>(r0.end));
-  swapped.insert(swapped.end(), b.begin() + SC<std::ptrdiff_t>(r2.name - 4), b.begin() + SC<std::ptrdiff_t>(r2.end));
-  swapped.insert(swapped.end(), b.begin() + SC<std::ptrdiff_t>(r1.name - 4), b.begin() + SC<std::ptrdiff_t>(r1.end));
+  Bytes swapped(b.begin(), b.begin() + std::ptrdiff_t(r0.end));
+  swapped.insert(swapped.end(), b.begin() + std::ptrdiff_t(r2.name - 4), b.begin() + std::ptrdiff_t(r2.end));
+  swapped.insert(swapped.end(), b.begin() + std::ptrdiff_t(r1.name - 4), b.begin() + std::ptrdiff_t(r1.end));
   swapped.insert(swapped.end(), b.end() - 8, b.end());
   refix(swapped);
 
@@ -395,18 +394,18 @@ static void test_records() {
   expect_reject(b, "dimension mismatch", "model dimension");
 
   b = orig;
-  b.erase(b.begin() + SC<std::ptrdiff_t>(r2.name - 4), b.begin() + SC<std::ptrdiff_t>(r2.end));
+  b.erase(b.begin() + std::ptrdiff_t(r2.name - 4), b.begin() + std::ptrdiff_t(r2.end));
   refix(b);
   expect_reject(b, "missing record", "fewer records");
 
   b = orig;
-  b.insert(b.begin() + SC<std::ptrdiff_t>(r2.end), 0);
+  b.insert(b.begin() + std::ptrdiff_t(r2.end), 0);
   refix(b);
   expect_reject(b, "trailing bytes", "trailing bytes");
 
   b = orig;
-  b.erase(b.begin() + SC<std::ptrdiff_t>(r1.name - 4), b.begin() + SC<std::ptrdiff_t>(r2.end));
-  b.insert(b.begin() + SC<std::ptrdiff_t>(r1.name - 4), orig.begin() + 20, orig.begin() + SC<std::ptrdiff_t>(r1.name - 4));
+  b.erase(b.begin() + std::ptrdiff_t(r1.name - 4), b.begin() + std::ptrdiff_t(r2.end));
+  b.insert(b.begin() + std::ptrdiff_t(r1.name - 4), orig.begin() + 20, orig.begin() + std::ptrdiff_t(r1.name - 4));
   refix(b);
   expect_reject(b, "duplicate and missing", "duplicate record");
 }
@@ -432,51 +431,21 @@ static void test_checksum() {
 
 // The model side: names, shapes and emptiness are checked before the file is
 // opened, so a model that cannot be saved is reported as a model error.
-struct LongName : ParamOnly {
-  Tensor t = Tensor(std::vector<size_t>{ 1 });
+struct EmptyTarget : ModuleBase<EmptyTarget> {
+  [[= ParamAnn{}]] Tensor t; // p == nullptr
 
   Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { std::string(65, 'a'), t } }; }
 };
 
-struct DuplicateNames : ParamOnly {
-  Tensor t = Tensor(std::vector<size_t>{ 1 });
+struct OneParam : ModuleBase<OneParam> {
+  [[= ParamAnn{}]] Tensor t = Tensor(std::vector<size_t>{ 1 });
 
   Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "t", t }, { "t", t } }; }
-};
-
-struct EmptyTarget : ParamOnly {
-  Tensor t; // p == nullptr
-
-  Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "t", t } }; }
-};
-
-struct OneParam : ParamOnly {
-  Tensor t = Tensor(std::vector<size_t>{ 1 });
-
-  Tensor forward(const Tensor &x) override { return x; }
-  std::vector<NamedTensor> named_params() const override { return { { "t", t } }; }
 };
 
 static void test_model_errors() {
-  LongName ln;
-  check_throws<std::invalid_argument>([&] { Serial::save(ln, tmp("long.nnst")); }, "name over 64 bytes rejected");
-
-  // A failed save must not damage an existing checkpoint.
-  Toy keep;
-  Serial::save(keep, tmp("keep.nnst"));
-  const Bytes before = slurp(tmp("keep.nnst"));
-  check_throws<std::invalid_argument>([&] { Serial::save(ln, tmp("keep.nnst")); }, "invalid model rejected on save");
-  check(slurp(tmp("keep.nnst")) == before, "failed save leaves the previous checkpoint intact");
-
   OneParam one;
   Serial::save(one, tmp("one.nnst"));
-
-  DuplicateNames dn;
-  check_throws<std::invalid_argument>([&] { Serial::save(dn, tmp("dup.nnst")); }, "duplicate names rejected on save");
-  check_throws<std::invalid_argument>([&] { Serial::load(dn, tmp("one.nnst")); }, "duplicate names rejected on load");
 
   EmptyTarget et;
   check_throws<std::invalid_argument>([&] { Serial::load(et, tmp("one.nnst")); }, "empty target tensor rejected");

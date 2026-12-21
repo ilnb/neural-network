@@ -17,11 +17,11 @@ static dtype naive(const dtype *xs, const dtype *ws, const dtype *bs, size_t C, 
   for (size_t ic = 0; ic < C; ic++)
     for (size_t kh = 0; kh < KH; kh++)
       for (size_t kw = 0; kw < KW; kw++) {
-        auto ih = SC<ptrdiff_t>(oh * S + kh * D) - SC<ptrdiff_t>(P);
-        auto iw = SC<ptrdiff_t>(ow * S + kw * D) - SC<ptrdiff_t>(P);
-        if (ih < 0 or iw < 0 or ih >= SC<ptrdiff_t>(H) or iw >= SC<ptrdiff_t>(W))
+        auto ih = ptrdiff_t(oh * S + kh * D) - ptrdiff_t(P);
+        auto iw = ptrdiff_t(ow * S + kw * D) - ptrdiff_t(P);
+        if (ih < 0 or iw < 0 or ih >= ptrdiff_t(H) or iw >= ptrdiff_t(W))
           continue;
-        sum += xs[(ic * H + SC<size_t>(ih)) * W + SC<size_t>(iw)] * ws[((oc * C + ic) * KH + kh) * KW + kw];
+        sum += xs[(ic * H + size_t(ih)) * W + size_t(iw)] * ws[((oc * C + ic) * KH + kh) * KW + kw];
       }
   return sum;
 }

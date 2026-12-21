@@ -1,5 +1,9 @@
 assets/digits.csv
 assets/mnist*
-build/
 saves/
-compile_commands.json
+
+build*/
+
+.clangd
+.cache/
+clang*.cmake

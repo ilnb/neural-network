@@ -52,7 +52,7 @@ Metrics evaluate(Sequential &model, const Data::Dataset &ds, const size_t batch_
     auto pred = model(xb);
     const size_t C = pred.p->shape.back();
 
-    m.loss += SC<double>(Loss::ce(pred, yb).item()) * SC<double>(n);
+    m.loss += double(Loss::ce(pred, yb).item()) * n;
     for (size_t r = 0; r < n; r++) {
       size_t best = 0, truth = 0;
       for (size_t c = 1; c < C; c++) {
@@ -61,13 +61,13 @@ Metrics evaluate(Sequential &model, const Data::Dataset &ds, const size_t batch_
         if (yb.p->data[r * C + c] > yb.p->data[r * C + truth])
           truth = c;
       }
-      m.acc += SC<double>(best == truth);
+      m.acc += best == truth;
     }
     seen += n;
   }
 
-  m.loss /= SC<double>(seen);
-  m.acc /= SC<double>(seen);
+  m.loss /= seen;
+  m.acc /= seen;
   return m;
 }
 
@@ -105,7 +105,7 @@ int main() {
 
     std::vector<dtype> onehot(lines * 10);
     for (size_t i = 0; i < lines; i++)
-      onehot[i * 10 + SC<size_t>(labels[i])] = 1;
+      onehot[i * 10 + size_t(labels[i])] = 1;
 
     X.set_dims(lines, 1, w, h).set_data(std::move(feats));
     Y.set_dims(lines, 10).set_data(std::move(onehot));
