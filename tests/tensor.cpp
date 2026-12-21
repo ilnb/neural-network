@@ -1,7 +1,4 @@
-#include <cstdio>
 #include "utils.hpp"
-import std;
-import nn;
 
 static void check_shape(const Tensor &t, std::initializer_list<size_t> want, const char *what) {
   const std::vector<size_t> w(want);
