@@ -1,8 +1,7 @@
-#include "autograd/grad_mode.hpp"
-#include "optim/adam.hpp"
-#include "optim/sgd.hpp"
+module nn.optims;
 
-#include <cmath>
+import std;
+import nn.autograd;
 
 namespace NN::Optim {
 void Adam::zero_grad() {
@@ -17,7 +16,7 @@ void Adam::step() {
   const dtype b1_curr = 1 - std::pow(hp.beta1, t);
   const dtype b2_curr = 1 - std::pow(hp.beta2, t);
 
-  for (size_t i = 0, n = params.size(); i < n; i++) {
+  for (std::size_t i = 0, n = params.size(); i < n; i++) {
     auto &p = params[i], &v = vel[i], &m = mom[i];
 
     if (!p.p->grad)
@@ -26,7 +25,7 @@ void Adam::step() {
     const auto &g = *p.p->grad;
     auto &md = m.p->data, &pd = p.p->data, &vd = v.p->data;
 
-    for (size_t j = 0, itr = p.p->num_el; j < itr; j++) {
+    for (std::size_t j = 0, itr = p.p->num_el; j < itr; j++) {
       const dtype grad = g.p->data[j];
 
       md[j] = hp.beta1 * md[j] + (1 - hp.beta1) * grad;
@@ -47,14 +46,14 @@ void SGD::zero_grad() {
 
 void SGD::step() {
   Autograd::NoGradGuard g;
-  for (size_t i = 0, n = params.size(); i < n; i++) {
+  for (std::size_t i = 0, n = params.size(); i < n; i++) {
     auto &p = params[i], &v = vel[i];
     if (!p.p->grad)
       continue;
 
     auto &pd = p.p->data, &vd = v.p->data;
     const auto &g = *p.p->grad;
-    for (size_t j = 0, itr = p.p->num_el; j < itr; j++) {
+    for (std::size_t j = 0, itr = p.p->num_el; j < itr; j++) {
       vd[j] *= hp.beta;
       vd[j] += g.p->data[j];
       pd[j] -= vd[j] * hp.lr;

@@ -1,23 +1,10 @@
 // Checkpoint format: round trip, key enumeration, and the loader's validation
 // surface. Corrupt files are forged by editing a known-good checkpoint and
 // recomputing the trailer, so each test exercises one check at a time.
-#include "module/base.hpp"
-#include "module/batchnorm2d.hpp"
-#include "module/conv2d.hpp"
-#include "module/flatten.hpp"
-#include "module/linear.hpp"
-#include "module/maxpool2d.hpp"
-#include "module/relu.hpp"
-#include "module/sequential.hpp"
-#include "serial/checkpoint.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <print>
-#include <string>
-#include <vector>
+import std;
+import nn;
 
 using namespace NN;
 using Bytes = std::vector<char>;

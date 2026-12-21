@@ -3,32 +3,10 @@
 // `assets/mnist_784.csv` holds 784 pixel columns plus a label; each row is
 // viewed as a single 1x28x28 image. The pixels are stored as raw 0..255
 // integers and are are divided by 255 on load.
-#include "autograd/grad_mode.hpp"
-#include "data/dataloader.hpp"
-#include "data/split.hpp"
-#include "loss/loss.hpp"
-#include "module/batchnorm2d.hpp"
-#include "module/conv2d.hpp"
-#include "module/flatten.hpp"
-#include "module/linear.hpp"
-#include "module/maxpool2d.hpp"
-#include "module/relu.hpp"
-#include "module/sequential.hpp"
-#include "optim/adam.hpp"
+#include <cstdio>
 
-#include <algorithm>
-#include <charconv>
-#include <filesystem>
-#include <fstream>
-#include <memory>
-#include <numeric>
-#include <print>
-#include <ranges>
-#include <stdexcept>
-#include <string>
-#include <system_error>
-#include <utility>
-#include <vector>
+import nn;
+import std;
 
 using namespace NN;
 
@@ -81,7 +59,7 @@ int main() {
     std::ifstream f("assets/mnist_784.csv");
     if (!f) {
       std::println(stderr, "Not able to open mnist_784.csv");
-      exit(1);
+      std::exit(1);
     }
     std::vector<dtype> feats, labels;
     std::string line;

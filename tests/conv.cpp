@@ -1,9 +1,7 @@
-#include "module/conv2d.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <cmath>
-#include <print>
-#include <vector>
+import std;
+import nn;
 
 using namespace NN;
 
@@ -17,9 +15,9 @@ static dtype naive(const dtype *xs, const dtype *ws, const dtype *bs, size_t C, 
   for (size_t ic = 0; ic < C; ic++)
     for (size_t kh = 0; kh < KH; kh++)
       for (size_t kw = 0; kw < KW; kw++) {
-        auto ih = ptrdiff_t(oh * S + kh * D) - ptrdiff_t(P);
-        auto iw = ptrdiff_t(ow * S + kw * D) - ptrdiff_t(P);
-        if (ih < 0 or iw < 0 or ih >= ptrdiff_t(H) or iw >= ptrdiff_t(W))
+        auto ih = std::ptrdiff_t(oh * S + kh * D) - std::ptrdiff_t(P);
+        auto iw = std::ptrdiff_t(ow * S + kw * D) - std::ptrdiff_t(P);
+        if (ih < 0 or iw < 0 or ih >= std::ptrdiff_t(H) or iw >= std::ptrdiff_t(W))
           continue;
         sum += xs[(ic * H + size_t(ih)) * W + size_t(iw)] * ws[((oc * C + ic) * KH + kh) * KW + kw];
       }

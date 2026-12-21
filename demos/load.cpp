@@ -1,9 +1,6 @@
 // Uses the weights saved in the xor demo to test xor-ing
-#include "module/linear.hpp"
-#include "module/relu.hpp"
-#include "module/sequential.hpp"
-
-#include <print>
+import nn;
+import std;
 
 using namespace NN;
 

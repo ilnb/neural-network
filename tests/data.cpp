@@ -1,16 +1,7 @@
-#include "data/dataloader.hpp"
-#include "data/detail.hpp"
-#include "data/split.hpp"
-#include "data/subset.hpp"
-#include "data/tensor_dataset.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <algorithm>
-#include <initializer_list>
-#include <memory>
-#include <stdexcept>
-#include <utility>
-#include <vector>
+import std;
+import nn;
 
 namespace Data = NN::Data;
 

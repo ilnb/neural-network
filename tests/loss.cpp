@@ -1,12 +1,7 @@
-#include "loss/loss.hpp"
-#include "activations/activations.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <cmath>
-#include <limits>
-#include <print>
-#include <stdexcept>
-#include <vector>
+import std;
+import nn;
 
 namespace Loss = NN::Loss;
 

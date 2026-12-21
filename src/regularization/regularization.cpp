@@ -1,13 +1,8 @@
-#include "regularization/regularization.hpp"
-#include "autograd/functions.hpp"
-#include "autograd/grad_fn.hpp"
-#include "autograd/grad_mode.hpp"
-#include "tensor/tensor.hpp"
+module nn.regularization;
 
-#include <algorithm>
-#include <format>
-#include <memory>
-#include <stdexcept>
+import std;
+import nn.autograd;
+import nn.tensor;
 
 using NN::Autograd::GradFn, NN::Autograd::accumulate;
 
@@ -24,7 +19,7 @@ Tensor l1(const Tensor &weight) {
       Tensor dx(ap->shape);
       auto &xd = dx.p->data, &zd = dz.p->data;
       const auto &w = ap->data;
-      for (size_t i = 0, n = ap->num_el; i < n; i++) {
+      for (std::size_t i = 0, n = ap->num_el; i < n; i++) {
         const dtype sign = (w[i] > 0) - (w[i] < 0);
         xd[i] = zd[0] * sign;
       }
@@ -49,7 +44,7 @@ Tensor l2(const Tensor &weight) {
       Tensor dx(ap->shape);
       auto &xd = dx.p->data, &zd = dz.p->data;
       const auto &w = ap->data;
-      for (size_t i = 0, n = ap->num_el; i < n; i++)
+      for (std::size_t i = 0, n = ap->num_el; i < n; i++)
         xd[i] = zd[0] * w[i];
       accumulate(*ap, dx);
     };
@@ -72,7 +67,7 @@ Tensor elastic_net(const Tensor &weight, const dtype alpha) {
       Tensor dx(ap->shape);
       auto &xd = dx.p->data, &zd = dz.p->data;
       const auto &w = ap->data;
-      for (size_t i = 0, n = ap->num_el; i < n; i++) {
+      for (std::size_t i = 0, n = ap->num_el; i < n; i++) {
         const dtype sign = (w[i] > 0) - (w[i] < 0);
         xd[i] = zd[0] * (alpha * sign + (dtype(1) - alpha) * w[i]);
       }

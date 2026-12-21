@@ -3,17 +3,10 @@
 // The targets are 0 and 1 and the output is a single unit with no activation,
 // so this is a regression problem rather than a classification one: the values
 // converge to 0/1 instead of becoming probabilities.
-#include "data/dataloader.hpp"
-#include "loss/loss.hpp"
-#include "module/linear.hpp"
-#include "module/relu.hpp"
-#include "module/sequential.hpp"
-#include "optim/adam.hpp"
+#include <cstdio>
 
-#include <cstdlib>
-#include <filesystem>
-#include <print>
-#include <system_error>
+import nn;
+import std;
 
 using namespace NN;
 

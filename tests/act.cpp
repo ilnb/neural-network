@@ -1,11 +1,7 @@
-#include "activations/activations.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <algorithm>
-#include <cmath>
-#include <limits>
-#include <print>
-#include <vector>
+import std;
+import nn;
 
 namespace Act = NN::Act;
 

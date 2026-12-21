@@ -1,26 +1,20 @@
-#include "data/split.hpp"
-#include "data/dataset.hpp"
-#include "data/subset.hpp"
+module nn.data;
 
-#include <algorithm>
-#include <cmath>
-#include <format>
-#include <memory>
-#include <random>
-#include <ranges>
+import std;
+import nn.tensor;
 
 namespace NN::Data {
 std::pair<std::shared_ptr<Subset>, std::shared_ptr<Subset>> train_test_split(std::shared_ptr<const Dataset> ds, const SplitConfig &cfg) {
   if (!ds)
     throw std::invalid_argument("train_test_split: ds is null.");
 
-  const size_t N = ds->size();
+  const std::size_t N = ds->size();
   if (N < 2)
     throw std::invalid_argument("train_test_split: sample count < 2.");
   if (cfg.test_size <= 0 or 1 <= cfg.test_size)
     throw std::invalid_argument(std::format("train_test_split: test_size {} should be in (0, 1).", cfg.test_size));
 
-  const size_t n_test = std::clamp<size_t>(size_t(std::llround(N * cfg.test_size)), 1, N - 1);
+  const std::size_t n_test = std::clamp<std::size_t>(std::size_t(std::llround(N * cfg.test_size)), 1, N - 1);
 
   auto idx = std::views::iota(0zu, N) | std::ranges::to<std::vector>();
   if (cfg.shuf) {

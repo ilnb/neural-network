@@ -1,30 +1,23 @@
-#include "tensor/tensor.hpp"
-#include "autograd/functions.hpp"
-#include "autograd/grad_fn.hpp"
-#include "autograd/grad_mode.hpp"
-#include "tensor/detail.hpp"
+module nn.tensor;
 
-#include <algorithm>
-#include <functional>
-#include <memory>
-#include <stdexcept>
-#include <vector>
+import std;
+import nn.autograd;
 
 using NN::Autograd::GradFn, NN::Autograd::accumulate;
 
 namespace NN {
-void Tensor::assign_shape(std::vector<size_t> &&dims, const bool clear) {
+void Tensor::assign_shape(std::vector<std::size_t> &&dims, const bool clear) {
   if (!p)
     p = std::make_shared<Impl>();
-  const size_t n = Detail::checked_num_el(dims);
+  const std::size_t n = Detail::checked_num_el(dims);
   p->shape = std::move(dims);
   finalize_shape(n, clear);
 }
 
-void Tensor::finalize_shape(const size_t n, const bool clear) {
+void Tensor::finalize_shape(const std::size_t n, const bool clear) {
   p->num_el = n;
   p->strides.resize(p->shape.size());
-  for (size_t i = 0, tmp = n; i < p->shape.size(); i++) {
+  for (std::size_t i = 0, tmp = n; i < p->shape.size(); i++) {
     tmp /= p->shape[i];
     p->strides[i] = tmp;
   }
@@ -34,14 +27,14 @@ void Tensor::finalize_shape(const size_t n, const bool clear) {
     p->data.resize(n);
 }
 
-Tensor &Tensor::set_dims(std::vector<size_t> &&v, const bool clear) {
+Tensor &Tensor::set_dims(std::vector<std::size_t> &&v, const bool clear) {
   if (not empty())
     check_mutable();
   assign_shape(std::move(v), clear);
   return *this;
 }
 
-Tensor Tensor::reshape(std::vector<size_t> &&v) const {
+Tensor Tensor::reshape(std::vector<std::size_t> &&v) const {
   auto r = Detail::reshape(*this, std::move(v));
   if (Autograd::grad_enabled and p->requires_grad) {
     auto fn = std::make_shared<GradFn>();
@@ -71,7 +64,7 @@ Tensor Tensor::transpose() const {
   return r;
 }
 
-Tensor Tensor::cat(const Tensor &b, size_t dim) const {
+Tensor Tensor::cat(const Tensor &b, std::size_t dim) const {
   auto r = Detail::cat(*this, b, dim);
 
   const bool requires_grad = p->requires_grad or b.p->requires_grad;
@@ -82,20 +75,20 @@ Tensor Tensor::cat(const Tensor &b, size_t dim) const {
     fn->backward = [ap = p, bp = b.p, dim](const Tensor &dz) {
       auto &ashape = ap->shape, &bshape = bp->shape;
       auto &zdata = dz.p->data;
-      size_t inner = 1;
-      for (size_t i = dim + 1, n = ashape.size(); i < n; i++)
+      std::size_t inner = 1;
+      for (std::size_t i = dim + 1, n = ashape.size(); i < n; i++)
         inner *= ashape[i];
-      const size_t a_block = ashape[dim] * inner;
-      const size_t b_block = bshape[dim] * inner;
-      const size_t outer = ap->num_el / a_block;
+      const std::size_t a_block = ashape[dim] * inner;
+      const std::size_t b_block = bshape[dim] * inner;
+      const std::size_t outer = ap->num_el / a_block;
 
-      auto split_grad = [&](const std::vector<size_t> &shape, size_t blk, size_t off) {
+      auto split_grad = [&](const std::vector<std::size_t> &shape, std::size_t blk, std::size_t off) {
         Tensor d(shape);
         auto &data = d.p->data;
 
-        for (size_t i = 0; i < outer; i++) {
-          const size_t dz_off = i * (a_block + b_block) + off;
-          const size_t d_off = i * blk;
+        for (std::size_t i = 0; i < outer; i++) {
+          const std::size_t dz_off = i * (a_block + b_block) + off;
+          const std::size_t d_off = i * blk;
           std::copy_n(zdata.begin() + dz_off, blk, data.begin() + d_off);
         }
 
@@ -113,7 +106,7 @@ Tensor Tensor::cat(const Tensor &b, size_t dim) const {
   return r;
 }
 
-Tensor Tensor::stack(const Tensor &b, size_t dim) const {
+Tensor Tensor::stack(const Tensor &b, std::size_t dim) const {
   auto r = Detail::stack(*this, b, dim);
 
   const bool requires_grad = p->requires_grad or b.p->requires_grad;
@@ -123,18 +116,18 @@ Tensor Tensor::stack(const Tensor &b, size_t dim) const {
 
     fn->backward = [ap = p, bp = b.p, dim](const Tensor &dz) {
       const auto &shape = ap->shape;
-      const size_t n = shape.size();
-      size_t inner = 1;
-      for (size_t i = dim; i < n; i++)
+      const std::size_t n = shape.size();
+      std::size_t inner = 1;
+      for (std::size_t i = dim; i < n; i++)
         inner *= shape[i];
-      const size_t block = inner;
-      const size_t outer = ap->num_el / inner;
+      const std::size_t block = inner;
+      const std::size_t outer = ap->num_el / inner;
 
-      auto split_grad = [&](const std::shared_ptr<Impl> &p, size_t which) {
+      auto split_grad = [&](const std::shared_ptr<Impl> &p, std::size_t which) {
         Tensor d(p->shape);
-        for (size_t i = 0; i < outer; i++) {
-          const size_t src = i * 2 * block + which * block;
-          const size_t dst = i * block;
+        for (std::size_t i = 0; i < outer; i++) {
+          const std::size_t src = i * 2 * block + which * block;
+          const std::size_t dst = i * block;
           std::copy_n(dz.p->data.begin() + src, block, d.p->data.begin() + dst);
         }
         return d;
@@ -153,19 +146,19 @@ Tensor Tensor::stack(const Tensor &b, size_t dim) const {
   return r;
 }
 
-Tensor Tensor::permute(std::vector<size_t> &&v) const {
+Tensor Tensor::permute(std::vector<std::size_t> &&v) const {
   auto r = Detail::permute(*this, v);
 
   if (Autograd::grad_enabled and p->requires_grad) {
     // inverse permutation
-    const size_t n = p->shape.size();
-    for (size_t i = 0; i < n; i++) {
+    const std::size_t n = p->shape.size();
+    for (std::size_t i = 0; i < n; i++) {
       if (v[i] >= n)
         continue;
-      size_t cur = i;
-      size_t next = v[cur];
+      std::size_t cur = i;
+      std::size_t next = v[cur];
       while (next != i) {
-        size_t tmp = v[next];
+        std::size_t tmp = v[next];
         v[next] = cur + n;
         cur = next;
         next = tmp;
@@ -242,7 +235,7 @@ Tensor Tensor::sqrt() const {
         return;
       Tensor dx(ap->shape);
       auto &xd = dx.p->data, &zd = dz.p->data, &rd = rp->data;
-      for (size_t i = 0, n = ap->num_el; i < n; i++)
+      for (std::size_t i = 0, n = ap->num_el; i < n; i++)
         xd[i] = zd[i] / (2 * rd[i]);
       accumulate(*ap, dx);
     };
@@ -320,7 +313,7 @@ Tensor Tensor::max() const {
   return r;
 }
 
-Tensor Tensor::expand(size_t dim, size_t size) const {
+Tensor Tensor::expand(std::size_t dim, std::size_t size) const {
   auto r = Detail::expand(*this, dim, size);
 
   if (Autograd::grad_enabled and p->requires_grad) {
@@ -337,7 +330,7 @@ Tensor Tensor::expand(size_t dim, size_t size) const {
   return r;
 }
 
-Tensor Tensor::sum(size_t dim) const {
+Tensor Tensor::sum(std::size_t dim) const {
   auto r = Detail::sum(*this, dim);
   if (Autograd::grad_enabled and p->requires_grad) {
     auto fn = std::make_shared<GradFn>();
@@ -352,7 +345,7 @@ Tensor Tensor::sum(size_t dim) const {
   return r;
 }
 
-Tensor Tensor::mean(size_t dim) const {
+Tensor Tensor::mean(std::size_t dim) const {
   if (empty())
     throw std::invalid_argument("mean: empty tensor.");
   if (dim >= p->shape.size())
@@ -380,7 +373,7 @@ Tensor Tensor::mean(size_t dim) const {
   return r;
 }
 
-Tensor Tensor::max(size_t dim) const {
+Tensor Tensor::max(std::size_t dim) const {
   auto [r, idx] = Detail::cmp(*this, dim, std::greater<>());
 
   if (Autograd::grad_enabled and p->requires_grad) {
@@ -395,13 +388,13 @@ Tensor Tensor::max(size_t dim) const {
       auto &zshape = dz.p->shape, &shape = ap->shape;
       auto &strides = ap->strides;
 
-      for (size_t out = 0, n = dz.p->num_el; out < n; out++) {
-        size_t off = 0, tmp = out;
-        for (size_t i = shape.size(), j = zshape.size(); i-- > 0;) {
+      for (std::size_t out = 0, n = dz.p->num_el; out < n; out++) {
+        std::size_t off = 0, tmp = out;
+        for (std::size_t i = shape.size(), j = zshape.size(); i-- > 0;) {
           if (i == dim)
             continue;
           j--;
-          const size_t c = tmp % zshape[j];
+          const std::size_t c = tmp % zshape[j];
           tmp /= zshape[j];
           off += c * strides[i];
         }
@@ -416,7 +409,7 @@ Tensor Tensor::max(size_t dim) const {
   return r;
 }
 
-Tensor Tensor::min(size_t dim) const {
+Tensor Tensor::min(std::size_t dim) const {
   auto [r, idx] = Detail::cmp(*this, dim, std::less<>());
 
   if (Autograd::grad_enabled and p->requires_grad) {
@@ -431,13 +424,13 @@ Tensor Tensor::min(size_t dim) const {
       auto &zshape = dz.p->shape, &shape = ap->shape;
       auto &strides = ap->strides;
 
-      for (size_t out = 0, n = dz.p->num_el; out < n; out++) {
-        size_t off = 0, tmp = out;
-        for (size_t i = shape.size(), j = zshape.size(); i-- > 0;) {
+      for (std::size_t out = 0, n = dz.p->num_el; out < n; out++) {
+        std::size_t off = 0, tmp = out;
+        for (std::size_t i = shape.size(), j = zshape.size(); i-- > 0;) {
           if (i == dim)
             continue;
           j--;
-          const size_t c = tmp % zshape[j];
+          const std::size_t c = tmp % zshape[j];
           tmp /= zshape[j];
           off += c * strides[i];
         }
@@ -639,7 +632,7 @@ Tensor operator-(const dtype x, const Tensor &a) {
     throw std::invalid_argument("operator-: empty tensor.");
   Tensor r(a.p->shape);
   auto &rdata = r.p->data, &data = a.p->data;
-  for (size_t i = 0, n = a.p->num_el; i < n; i++)
+  for (std::size_t i = 0, n = a.p->num_el; i < n; i++)
     rdata[i] = x - data[i];
   if (Autograd::grad_enabled and a.p->requires_grad) {
     auto fn = std::make_shared<GradFn>();

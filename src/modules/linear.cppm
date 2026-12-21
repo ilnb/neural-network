@@ -1,0 +1,22 @@
+export module nn.modules:linear;
+
+import std;
+import nn.tensor;
+import :base;
+
+export namespace NN {
+struct Linear : ModuleBase<Linear> {
+  [[= ParamAnn{}]] Tensor w, b;
+  std::mt19937 rng;
+
+  Linear(std::size_t in, std::size_t out, u32 seed = std::random_device{}()) : w({ in, out }), b({ out }), rng(seed) {
+    std::normal_distribution<dtype> dist(0, std::sqrt(2 / dtype(in))); // He init
+    std::ranges::generate(w.p->data, [&]() { return dist(rng); });
+
+    w.set_requires_grad(true);
+    b.set_requires_grad(true);
+  }
+
+  [[nodiscard]] Tensor forward(const Tensor &x) override { return x.matmul(w) + b; }
+};
+} // namespace NN

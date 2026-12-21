@@ -1,24 +1,7 @@
-#include "serial/checkpoint.hpp"
-#include "module/base.hpp"
-#include "tensor/impl.hpp"
+module nn.modules;
 
-#include <algorithm>
-#include <array>
-#include <bit>
-#include <cstddef>
-#include <format>
-#include <fstream>
-#include <ios>
-#include <limits>
-#include <span>
-#include <stdexcept>
-#include <string_view>
-#include <system_error>
-#include <type_traits>
-#include <unordered_map>
-#include <unordered_set>
-#include <utility>
-#include <vector>
+import std;
+import nn.tensor;
 
 static_assert(std::endian::native == std::endian::little);
 static_assert(std::numeric_limits<NN::dtype>::is_iec559);
@@ -44,23 +27,23 @@ constexpr u32 dtype_label() {
 }
 
 // clang-format off
-    constexpr bool allowed_name_char(unsigned char c) {
-      return (c >= 'A' and c <= 'Z') or (c >= 'a' and c <= 'z')
-        or (c >= '0' and c <= '9') or c == '_' or c == '.';
-    }
+constexpr bool allowed_name_char(unsigned char c) {
+  return (c >= 'A' and c <= 'Z') or (c >= 'a' and c <= 'z')
+    or (c >= '0' and c <= '9') or c == '_' or c == '.';
+}
 // clang-format on
 } // namespace
 
-inline constexpr size_t MAX_NAME = 64;
-inline constexpr size_t MAX_RANK = 8; // NOTE: to be changed, maybe
+inline constexpr std::size_t MAX_NAME = 64;
+inline constexpr std::size_t MAX_RANK = 8; // NOTE: to be changed, maybe
 inline constexpr std::string_view MAGIC = "NNST";
 inline constexpr u32 FORMAT_VERSION = 1;
-inline constexpr u32 DTYPE_LABEL = dtype_label<dtype>();              // TODO: add quantization
-inline constexpr size_t HEADER_SIZE = MAGIC.size() + 4 * sizeof(u32); // magic, version, dtype, n_params, n_buffers
+inline constexpr u32 DTYPE_LABEL = dtype_label<dtype>();                   // TODO: add quantization
+inline constexpr std::size_t HEADER_SIZE = MAGIC.size() + 4 * sizeof(u32); // magic, version, dtype, n_params, n_buffers
 
 void save(const Module &mod, const std::filesystem::path &path) {
   const auto params = mod.named_params(), buffers = mod.named_buffers();
-  const size_t n_params = params.size(), n_buffers = buffers.size();
+  const std::size_t n_params = params.size(), n_buffers = buffers.size();
   if (auto max = std::numeric_limits<u32>::max(); n_params > max or n_buffers > max)
     throw std::invalid_argument("Serial::save: too many tensors.");
 
@@ -81,7 +64,7 @@ void save(const Module &mod, const std::filesystem::path &path) {
       if (auto s = t.p->shape.size(); s > MAX_RANK)
         throw std::invalid_argument(std::format("Serial::save: tensor rank {} exceeds MAX_RANK ({}).", s, MAX_RANK));
 
-      for (size_t d : t.p->shape) {
+      for (std::size_t d : t.p->shape) {
         if (d == 0 or d > std::numeric_limits<u32>::max())
           throw std::invalid_argument("Serial::save: invalid tensor dimension.");
       }
@@ -131,7 +114,7 @@ void save(const Module &mod, const std::filesystem::path &path) {
 
       const auto &p = t.p;
       write_t(u32(p->shape.size()));
-      for (size_t d : p->shape)
+      for (std::size_t d : p->shape)
         write_t(u32(d));
       write_bytes(std::as_bytes(std::span{ p->data }));
     }
@@ -142,7 +125,7 @@ void save(const Module &mod, const std::filesystem::path &path) {
 
       const auto &p = t.p;
       write_t(u32(p->shape.size()));
-      for (size_t d : p->shape)
+      for (std::size_t d : p->shape)
         write_t(u32(d));
       write_bytes(std::as_bytes(std::span{ p->data }));
     }
@@ -266,11 +249,11 @@ void load(Module &mod, const std::filesystem::path &path) {
   };
 
   // Pass 2: validate metadata only, recording where each payload lives.
-  const size_t total = params.size() + buffers.size();
+  const std::size_t total = params.size() + buffers.size();
   std::vector<Record> records;
   records.reserve(total);
 
-  for (size_t i = 0; i < total; ++i) {
+  for (std::size_t i = 0; i < total; ++i) {
     if (f.tellg() + std::streamoff(sizeof(u32)) > size - 8)
       throw std::runtime_error("Serial::load: the savefile has fewer records than the model.");
 
@@ -292,7 +275,7 @@ void load(Module &mod, const std::filesystem::path &path) {
     if (rank != shape.size())
       throw std::runtime_error(std::format("Serial::load: file rank {} doesn't match model rank {}.", rank, shape.size()));
 
-    for (size_t d = 0; d < rank; ++d)
+    for (std::size_t d = 0; d < rank; ++d)
       if (const auto dim = read_t.operator()<u32>(); dim != shape[d])
         throw std::runtime_error(std::format("Serial::load: file dimension {} doesn't match model dimension {} for tensor {}.", dim, shape[d], name));
 

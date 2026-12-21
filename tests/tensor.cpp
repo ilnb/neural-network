@@ -1,12 +1,7 @@
-#include "tensor/tensor.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <initializer_list>
-#include <print>
-#include <vector>
+import std;
+import nn;
 
 static void check_shape(const Tensor &t, std::initializer_list<size_t> want, const char *what) {
   const std::vector<size_t> w(want);

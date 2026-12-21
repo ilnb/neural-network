@@ -3,28 +3,10 @@
 // `assets/digits.csv` holds 64 pixel columns followed by the label. Pixels are
 // 0..16 in the file and are divided by 16 on load, and each label is expanded
 // to a one-hot row because the loss classifies over the 10 classes.
-#include "autograd/grad_mode.hpp"
-#include "data/dataloader.hpp"
-#include "data/split.hpp"
-#include "loss/loss.hpp"
-#include "module/batchnorm1d.hpp"
-#include "module/linear.hpp"
-#include "module/relu.hpp"
-#include "module/sequential.hpp"
-#include "optim/adam.hpp"
+#include <cstdio>
 
-#include <algorithm>
-#include <charconv>
-#include <fstream>
-#include <memory>
-#include <numeric>
-#include <print>
-#include <ranges>
-#include <stdexcept>
-#include <string>
-#include <system_error>
-#include <utility>
-#include <vector>
+import nn;
+import std;
 
 using namespace NN;
 
@@ -76,7 +58,7 @@ int main() {
     std::ifstream f("assets/digits.csv");
     if (!f) {
       std::println(stderr, "Not able to open digits.csv");
-      exit(1);
+      std::exit(1);
     }
     std::vector<dtype> feats, labels;
     std::string line;

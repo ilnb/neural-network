@@ -1,46 +1,38 @@
-#include "autograd/functions.hpp"
-#include "autograd/grad_fn.hpp"
-#include "autograd/grad_mode.hpp"
-#include "tensor/tensor.hpp"
+module nn.autograd;
 
-#include <format>
-#include <functional>
-#include <memory>
-#include <ranges>
-#include <stdexcept>
-#include <unordered_set>
-#include <vector>
+import std;
+import nn.tensor;
 
 namespace NN::Autograd {
-Tensor sum_to_shape(const Tensor &g, const std::vector<size_t> &shape) {
+Tensor sum_to_shape(const Tensor &g, const std::vector<std::size_t> &shape) {
   const auto &gs = g.p->shape;
   if (gs == shape)
     return g.clone();
 
-  const size_t n = gs.size();
+  const std::size_t n = gs.size();
   if (shape.size() > n)
     throw std::invalid_argument(std::format("sum_to_shape: target rank {} exceeds source rank {}.", shape.size(), n));
-  const size_t off = n - shape.size();
-  for (size_t i = 0; i < shape.size(); i++)
+  const std::size_t off = n - shape.size();
+  for (std::size_t i = 0; i < shape.size(); i++)
     if (shape[i] != 1 and shape[i] != gs[off + i])
       throw std::invalid_argument(std::format("sum_to_shape: target shape {} is incompatible with source shape {}.", shape, gs));
 
   Tensor out(shape);
 
-  std::vector<size_t> ostr(n);
-  size_t s = 1;
-  for (size_t i = shape.size(); i-- > 0;) {
+  std::vector<std::size_t> ostr(n);
+  std::size_t s = 1;
+  for (std::size_t i = shape.size(); i-- > 0;) {
     ostr[off + i] = (shape[i] == 1) ? 0 : s;
     s *= shape[i];
   }
 
   const auto &in = g.p->data;
   auto &o = out.p->data;
-  std::vector<size_t> coord(n);
-  size_t oi = 0;
-  for (size_t k = 0; k < g.p->num_el; k++) {
+  std::vector<std::size_t> coord(n);
+  std::size_t oi = 0;
+  for (std::size_t k = 0; k < g.p->num_el; k++) {
     o[oi] += in[k];
-    for (size_t a = n; a-- > 0;) {
+    for (std::size_t a = n; a-- > 0;) {
       coord[a]++;
       oi += ostr[a];
       if (coord[a] < gs[a])
@@ -63,7 +55,7 @@ void accumulate(Impl &p, const Tensor &g) {
     // In-place op would reject g if it's a graph node.
     auto &pd = p.grad->p->data;
     const auto &gd = g.p->data;
-    for (size_t i = 0; i < pd.size(); i++)
+    for (std::size_t i = 0; i < pd.size(); i++)
       pd[i] += gd[i];
   }
 }

@@ -1,10 +1,5 @@
-#include "optim/sgd.hpp"
-#include "autograd/grad_mode.hpp"
-#include "loss/loss.hpp"
-#include "module/linear.hpp"
-#include "module/sequential.hpp"
-
-#include <print>
+import nn;
+import std;
 
 // One forward pass, one backward pass, one SGD step on a 3 -> 1 linear layer.
 //

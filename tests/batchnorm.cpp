@@ -1,16 +1,7 @@
-#include "loss/loss.hpp"
-#include "module/batchnorm1d.hpp"
-#include "module/batchnorm2d.hpp"
-#include "module/linear.hpp"
-#include "module/relu.hpp"
-#include "module/sequential.hpp"
-#include "optim/sgd.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <cmath>
-#include <limits>
-#include <print>
-#include <vector>
+import std;
+import nn;
 
 using namespace NN;
 

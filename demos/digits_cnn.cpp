@@ -2,30 +2,10 @@
 //
 // Same data and setup as digits_mlp, but the 64 pixels are viewed as a single
 // 1x8x8 image so the conv layers get a spatial layout instead of a flat vector.
-#include "autograd/grad_mode.hpp"
-#include "data/dataloader.hpp"
-#include "data/split.hpp"
-#include "loss/loss.hpp"
-#include "module/batchnorm2d.hpp"
-#include "module/conv2d.hpp"
-#include "module/flatten.hpp"
-#include "module/linear.hpp"
-#include "module/relu.hpp"
-#include "module/sequential.hpp"
-#include "optim/adam.hpp"
+#include <cstdio>
 
-#include <algorithm>
-#include <charconv>
-#include <fstream>
-#include <memory>
-#include <numeric>
-#include <print>
-#include <ranges>
-#include <stdexcept>
-#include <string>
-#include <system_error>
-#include <utility>
-#include <vector>
+import nn;
+import std;
 
 using namespace NN;
 
@@ -78,7 +58,7 @@ int main() {
     std::ifstream f("assets/digits.csv");
     if (!f) {
       std::println(stderr, "Not able to open digits.csv");
-      exit(1);
+      std::exit(1);
     }
     std::vector<dtype> feats, labels;
     std::string line;

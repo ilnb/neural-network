@@ -1,13 +1,7 @@
-#include "activations/activations.hpp"
-#include "loss/loss.hpp"
-#include "tensor/tensor.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <cmath>
-#include <initializer_list>
-#include <print>
-#include <stdexcept>
-#include <vector>
+import std;
+import nn;
 
 namespace Act = NN::Act;
 namespace Loss = NN::Loss;

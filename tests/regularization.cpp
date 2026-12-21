@@ -1,9 +1,7 @@
-#include "regularization/regularization.hpp"
-#include "autograd/grad_mode.hpp"
-#include "loss/loss.hpp"
+#include <cstdio>
 #include "utils.hpp"
-
-#include <stdexcept>
+import std;
+import nn;
 
 namespace Reg = NN::Reg;
 

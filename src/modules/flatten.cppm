@@ -1,0 +1,17 @@
+export module nn.modules:flatten;
+
+import std;
+import nn.tensor;
+import :base;
+
+export namespace NN {
+struct Flatten : ModuleBase<Flatten> {
+  [[nodiscard]] Tensor forward(const Tensor &x) override {
+    if (x.empty() || x.p->shape.empty())
+      throw std::invalid_argument("Flatten::forward: non-empty batched tensor expected.");
+
+    const std::size_t batch = x.p->shape[0];
+    return x.reshape(batch, x.p->num_el / batch);
+  }
+};
+} // namespace NN

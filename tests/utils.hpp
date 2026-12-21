@@ -2,15 +2,9 @@
 
 // Shared testing utilities.
 
-#include "tensor/tensor.hpp"
-
-#include <algorithm>
-#include <cmath>
-#include <functional>
-#include <limits>
-#include <print>
-#include <utility>
-#include <vector>
+#include <cstdio>
+import std;
+import nn;
 
 using NN::dtype, NN::Tensor;
 
