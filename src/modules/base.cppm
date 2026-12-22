@@ -1,5 +1,5 @@
 module;
-#if !defined(_LIBCPP_VERSION) // clang support
+#if __has_include(<__config>) // libc++'s std module doesn't export <meta>
 #include <meta>
 #endif
 
